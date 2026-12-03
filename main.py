@@ -1,7 +1,29 @@
 import flet as ft
+import os
+import json 
+
+
 
 
 def main(page: ft.Page):
+
+    DOSYA_ADI = "kayitlar_json"   # dosya adını tutmak iç
+    
+    def verileri_yukle():
+        if os.path.exists(DOSYA_ADI):
+            with open(DOSYA_ADI,"r",encoding="utf-8") as f:
+                return json.load(f)
+
+        else:
+            return {}
+
+
+    def verileri_kaydet():
+        with open(DOSYA_ADI,"w",encoding="utf-8") as f:
+            json.dump(kayitlar,f,ensure_ascii=False,indent=4) # ascii türkçe karakter için indent 4 okunaklı yazım için
+
+
+
     programlar= {
     "1.Gün - Göğüs & Triceps":["Bench Press","Eğimli Dumbell Pres","Pec Deck Fly","Machine Press",
     "Cable Pushdown","Machine Dips","Overhead Dumbell Extension"],
@@ -18,7 +40,18 @@ def main(page: ft.Page):
     
     }
 
+
+    kayitlar = verileri_yukle()   # yapılan setleri tutacak os ve json
+
     hareket_alani=ft.Column(spacing=8)
+
+    # görsel ögeler 
+
+    secili_hareket_yazi = ft.Text("", size=16, weight=ft.FontWeight.BOLD, color="#3B82F6")
+    kg_kutusu = ft.TextField(label="Ağırlık (kg)", width=165, border_color="#3B82F6")
+    tekrar_kutusu = ft.TextField(label="Tekrar", width=165, border_color="#3B82F6")
+    set_listesi = ft.Column(spacing=6)
+
 
 # günleri verir sadece
     def gun_secildi(gun_adi):
@@ -43,15 +76,59 @@ def main(page: ft.Page):
               padding=12,
               border_radius=10,
               width=350,
+              ink=True,
+              on_click=lambda e, secilen=hareket: hareket_secildi(secilen),
        )
              hareket_alani.controls.append(hareket_karti)
 
 
         page.update()
 
-    
 
-        
+    def hareket_secildi(hareket_adi):
+        secili_hareket_yazi.value=hareket_adi
+        giris_alani.visible=True
+        set_listesi.controls.clear()
+
+        if hareket_adi in kayitlar:  # kayıtlar dolu mu boşmu kontrol ettik
+            for set_yazisi in kayitlar[hareket_adi]:
+             set_listesi.controls.append(ft.Text(set_yazisi,color="#E5E7EB"))
+
+
+        page.update()
+
+
+    def set_ekle(e):
+        hareket=secili_hareket_yazi.value
+        kg=kg_kutusu.value
+        tekrar=tekrar_kutusu.value 
+
+        if not kg or not tekrar:
+            return
+        elif hareket not in kayitlar:
+            kayitlar[hareket] = []
+            kayitlar[hareket].append(f"{kg}kg x {tekrar} tekrar")
+            verileri_kaydet()
+            hareket_secildi(hareket) # ekran güncellenmesi için çağırdık
+
+    giris_alani = ft.Column(
+    [
+        secili_hareket_yazi,
+        ft.Row([kg_kutusu, tekrar_kutusu], spacing=10),
+        ft.FilledButton("+ Set Ekle", width=340, on_click=set_ekle),
+        set_listesi,
+    ],
+    visible=False,
+    spacing=10,
+    )  
+
+
+
+
+                      
+           
+               
+     
          
 
 
@@ -91,6 +168,7 @@ def main(page: ft.Page):
      page.add(kart)  
     page.add(ft.Divider(height=24, color="#232834"))  # karışmayı engeller
     page.add(hareket_alani)
+    page.add(giris_alani)
     
     
     
@@ -102,14 +180,14 @@ def main(page: ft.Page):
     
 
 ft.run(main)  # uygulamayı telefonu açar 
-# şununla telefonu aç python main.py
 
 
 
 
 
 
-   
+
+ 
     
 
 
